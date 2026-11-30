@@ -3,6 +3,9 @@ dist/
 functions/lib/
 .env
 .env.local
+.env.*
+!.env.example
+coverage/
 supabase/functions/.env*
 .tools/
 .node-portable.zip

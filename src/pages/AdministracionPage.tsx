@@ -7,7 +7,7 @@ import {
   obtenerEstadoSistema,
 } from "../services/sistema";
 import type { AccesoExpediente, EstadoSistema } from "../services/sistema";
-import { firebaseConfigurado } from "../services/firebase";
+import { apiConfigurada } from "../services/apiConfig";
 import { CuentasPage } from "./CuentasPage";
 
 interface AdministracionPageProps {
@@ -95,7 +95,7 @@ export function AdministracionPage({ alCambiarEstado }: AdministracionPageProps)
       <section className="admin-card">
         <h2>Estado del sistema</h2>
         <p>El mantenimiento bloquea el acceso de estudiantes y coordinadores; Administración conserva el acceso para desactivarlo.</p>
-        {!firebaseConfigurado && <p className="admin-note">En modo de demostración este ajuste se guarda en este navegador.</p>}
+        {!apiConfigurada && <p className="admin-note">En modo de demostración este ajuste se guarda en este navegador.</p>}
         <form className="maintenance-form" onSubmit={guardar}>
           <label className="checkline">
             <input

@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Icon } from "../components/Icon";
 import logoUcen from "../../logoucen.jpg";
 import { useAuth } from "../context/AuthContext";
-import { firebaseConfigurado } from "../services/firebase";
+import { apiConfigurada } from "../services/apiConfig";
 import { urlApp } from "../utils/rutas";
 import { versionAplicacion } from "../utils/version";
 
@@ -112,13 +112,13 @@ export function LoginPage({ statusWarning }: LoginPageProps) {
 
           {statusWarning && <p className="status-warning" role="status">{statusWarning}</p>}
 
-          {!firebaseConfigurado && (
+          {!apiConfigurada && (
             <div className="demo-note">
-              <strong>Modo de demostración</strong>
+              <strong>Configuración pendiente</strong>
               <span>
-                Correo: demo@advanceici.cl
+                Configure VITE_API_URL
                 <br />
-                Contraseña: Demo2026!
+                No hay conexión configurada con Django.
               </span>
             </div>
           )}
@@ -190,7 +190,7 @@ export function LoginPage({ statusWarning }: LoginPageProps) {
                 onChange={(e) => setClave(e.target.value)}
                 placeholder="Ingrese su contraseña"
               />
-              {firebaseConfigurado && (
+              {apiConfigurada && (
                 <label className="checkline">
                   <input
                     type="checkbox"
@@ -213,7 +213,7 @@ export function LoginPage({ statusWarning }: LoginPageProps) {
                 {enviando ? "Ingresando…" : "Ingresar al sistema"}{" "}
                 <Icon name="arrow" size={19} />
               </button>
-              {firebaseConfigurado && (
+              {apiConfigurada && (
                 <button
                   className="button button-secondary recovery-link"
                   disabled={enviando}

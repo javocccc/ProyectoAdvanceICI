@@ -64,7 +64,7 @@ export function PublicPage({ kind }: { kind: PublicPageKind }) {
             <h2>Finalidad y acceso</h2>
             <p>La información se utiliza para apoyar la gestión de titulación de Ingeniería Civil Industrial. El acceso se limita a cuentas autorizadas y los permisos dependen del rol asignado. La auditoría de consultas registra usuario, identificador del expediente, fecha y acción; no duplica nombre ni RUT del expediente.</p>
             <h2>Almacenamiento y conservación</h2>
-            <p>En despliegues con Firebase y Supabase configurados, los datos se almacenan en los proyectos habilitados para la aplicación; la institución responsable, ubicación y condiciones de esos servicios deben validarse antes de producción. La versión de demostración utiliza datos de ejemplo y almacenamiento local del navegador. Los plazos de conservación, responsables del tratamiento, transferencias y medidas oficiales deben ser definidos y aprobados por la Universidad antes de publicar esta política como definitiva.</p>
+            <p>Los datos y archivos se almacenan mediante el backend Django y su base de datos. La institución responsable, ubicación y condiciones del alojamiento deben validarse antes de producción. Los plazos de conservación, responsables del tratamiento, transferencias y medidas oficiales deben ser definidos y aprobados por la Universidad antes de publicar esta política como definitiva.</p>
             <h2>Consultas y derechos</h2>
             <p>Para solicitar acceso, rectificación o información sobre el tratamiento, contacte al canal institucional de privacidad, aún pendiente de definición. No envíe datos personales sensibles a través de canales no oficiales.</p>
             <p>Última revisión del borrador: octubre de 2026.</p>

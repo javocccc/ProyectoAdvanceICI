@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { auth } from "../services/firebase";
+import { borrarToken, solicitarApi } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 export function CambiarContrasenaPage() {
+  const { usuario } = useAuth();
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
@@ -23,16 +24,15 @@ export function CambiarContrasenaPage() {
       setError("La nueva contraseña debe tener al menos 8 caracteres.");
       return;
     }
-    const usuario = auth?.currentUser;
     if (!usuario?.email) {
       setError("No se pudo verificar la sesión. Inicie sesión nuevamente.");
       return;
     }
     setGuardando(true);
     try {
-      const credencial = EmailAuthProvider.credential(usuario.email, actual);
-      await reauthenticateWithCredential(usuario, credencial);
-      await updatePassword(usuario, nueva);
+      await solicitarApi("cambiar-clave/", { method: "POST", body: JSON.stringify({ clave_actual: actual, clave_nueva: nueva }) });
+      borrarToken();
+      window.dispatchEvent(new Event("advance-ici-sesion-expirada"));
       setActual("");
       setNueva("");
       setConfirmacion("");

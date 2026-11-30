@@ -179,110 +179,38 @@ export function ExpedienteDetallePage({
     }
     setSubiendo(true);
     setProgreso(0);
-    let subida: Awaited<ReturnType<typeof subirActa>> | null = null;
     try {
-      // Primero subimos el archivo y luego guardamos su ruta en la ficha.
-      // Si falla Firestore, el bloque catch intenta borrar la subida huérfana.
-      subida = await subirActa(expedienteId, archivoElegido, (porcentaje) => {
-        if (expedienteVisibleId.current === expedienteId) {
-          setProgreso(porcentaje);
-        }
+      // Django guarda el archivo y su relación con la ficha en una sola solicitud.
+      const subida = await subirActa(expedienteId, archivoElegido, (porcentaje) => {
+        if (expedienteVisibleId.current === expedienteId) setProgreso(porcentaje);
       });
-      await actualizarExpediente(expedienteId, { acta: subida }, usuario.email);
-      const anterior = actual.acta;
-      const actaGuardada = subida;
       if (expedienteVisibleId.current === expedienteId) {
-        setActual((previo) =>
-          previo.id === expedienteId
-            ? { ...previo, acta: actaGuardada }
-            : previo,
-        );
-        if (demoUrl.current) URL.revokeObjectURL(demoUrl.current);
-        // En demo el archivo vive solo en memoria; el servicio guarda su nombre.
-        demoUrl.current = actaGuardada.ruta.startsWith("demo/")
-          ? URL.createObjectURL(archivoElegido)
-          : null;
-        setArchivo((previo) =>
-          previo === archivoElegido ? null : previo,
-        );
+        setActual((previo) => previo.id === expedienteId ? { ...previo, acta: subida } : previo);
+        setArchivo(null);
         setConfirmarReemplazo(false);
-        setMensajeActa(
-          actaGuardada.ruta.startsWith("demo/")
-            ? "Archivo disponible solo mientras mantenga abierta esta ficha. La demostración no respalda archivos."
-            : "Acta guardada en Supabase Storage.",
-        );
-      }
-      // La copia anterior solo se borra cuando la nueva ya quedó registrada.
-      // Un fallo al borrarla no invalida la nueva acta.
-      if (anterior) {
-        try {
-          await borrarActa(anterior);
-        } catch {
-          if (expedienteVisibleId.current === expedienteId) {
-            setErrorActa(
-              "El acta nueva se guardó, pero no se pudo eliminar el archivo anterior.",
-            );
-          }
-        }
+        setMensajeActa("Acta guardada en el servidor.");
       }
     } catch (problema) {
-      let falloLimpieza = false;
-      if (subida) {
-        try {
-          await borrarActa(subida);
-        } catch {
-          falloLimpieza = true;
-        }
-      }
-      if (expedienteVisibleId.current === expedienteId) {
-        setErrorActa(
-          falloLimpieza
-            ? "No se pudo guardar el acta ni limpiar el archivo subido."
-            : mensajeErrorFirebase(problema, "acta"),
-        );
-      }
+      if (expedienteVisibleId.current === expedienteId) setErrorActa(mensajeErrorFirebase(problema, "acta"));
     } finally {
-      if (expedienteVisibleId.current === expedienteId) {
-        setSubiendo(false);
-      }
+      if (expedienteVisibleId.current === expedienteId) setSubiendo(false);
     }
   }
 
-  /** Quita la referencia primero para no dejar la ficha apuntando a un archivo borrado. */
+  /** Django elimina el archivo y registra quién realizó la operación. */
   async function eliminarArchivo() {
     if (!actual.acta || eliminando || subiendo || !usuario || !puedeGestionarActas) return;
     const expedienteId = actual.id;
-    const actaAnterior = actual.acta;
-    setEliminando(true);
-    setErrorActa("");
-    setMensajeActa("");
+    setEliminando(true); setErrorActa(""); setMensajeActa("");
     try {
-      await actualizarExpediente(expedienteId, { acta: null }, usuario.email);
+      await borrarActa(actual.acta);
       if (expedienteVisibleId.current === expedienteId) {
-        setActual((previo) =>
-          previo.id === expedienteId ? { ...previo, acta: null } : previo,
-        );
-        setConfirmarEliminacion(false);
-        setConfirmarReemplazo(false);
-        if (demoUrl.current) URL.revokeObjectURL(demoUrl.current);
-        demoUrl.current = null;
-      }
-      try {
-        await borrarActa(actaAnterior);
-        if (expedienteVisibleId.current === expedienteId) {
-          setMensajeActa("Acta eliminada. Ya puede subir otro archivo.");
-        }
-      } catch {
-        if (expedienteVisibleId.current === expedienteId) {
-          setErrorActa(
-            "Se quitó el acta del expediente, pero no se pudo borrar el archivo del almacenamiento.",
-          );
-        }
+        setActual((previo) => previo.id === expedienteId ? { ...previo, acta: null } : previo);
+        setConfirmarEliminacion(false); setConfirmarReemplazo(false);
+        setMensajeActa("Acta eliminada. Ya puede subir otro archivo.");
       }
     } catch (problema) {
-      if (expedienteVisibleId.current === expedienteId) {
-        setErrorActa(mensajeErrorFirebase(problema, "acta"));
-      }
+      if (expedienteVisibleId.current === expedienteId) setErrorActa(mensajeErrorFirebase(problema, "acta"));
     } finally {
       if (expedienteVisibleId.current === expedienteId) setEliminando(false);
     }

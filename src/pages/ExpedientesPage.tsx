@@ -36,6 +36,7 @@ export function ExpedientesPage({
     useState<CursorExpedientes>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [reintento, setReintento] = useState(0);
 
   useEffect(() => {
     setCursores([null]);
@@ -74,7 +75,7 @@ export function ExpedientesPage({
       vigente = false;
       window.clearTimeout(espera);
     };
-  }, [busqueda, filtro, cursores, indiceCursor]);
+  }, [busqueda, filtro, cursores, indiceCursor, reintento]);
 
   function avanzarPagina() {
     if (!siguienteCursor) return;
@@ -102,9 +103,9 @@ export function ExpedientesPage({
         <div className="listing-toolbar">
           <label className="list-search">
             <Icon name="search" size={20} />
-            <span className="sr-only">Buscar por inicio del nombre o RUT</span>
+            <span className="sr-only">Buscar por nombre o RUT</span>
             <input
-              placeholder="Inicio del nombre o RUT (mín. 2 caracteres)"
+              placeholder="Buscar nombre o RUT"
               value={busqueda}
               maxLength={30}
               onChange={(e) => setBusqueda(e.target.value)}
@@ -139,7 +140,9 @@ export function ExpedientesPage({
           ))}
         </div>
         {error ? (
-          <p className="data-error" role="alert">{error}</p>
+          <div><p className="data-error" role="alert">{error}</p>
+            <button className="button button-secondary" type="button" onClick={() => setReintento((actual) => actual + 1)}>Reintentar</button>
+          </div>
         ) : cargando ? (
           <div className="content-loading">Cargando expedientes…</div>
         ) : (
