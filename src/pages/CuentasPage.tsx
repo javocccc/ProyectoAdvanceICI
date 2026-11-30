@@ -12,7 +12,8 @@ import {
 import type { CuentaApp } from "../services/cuentas";
 import { obtenerPaginaExpedientes } from "../services/expedientes";
 import type { CursorExpedientes } from "../services/expedientes";
-import { auth, firebaseConfigurado } from "../services/firebase";
+import { apiConfigurada } from "../services/apiConfig";
+import { useAuth } from "../context/AuthContext";
 import type { Expediente } from "../types/expediente";
 import { ImportarCuentasPage } from "./ImportarCuentasPage";
 
@@ -23,6 +24,7 @@ interface CuentaBorrador {
 }
 
 export function CuentasPage() {
+  const { usuario } = useAuth();
   const [cuentas, setCuentas] = useState<CuentaApp[]>([]);
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
   const [borradores, setBorradores] = useState<Record<string, CuentaBorrador>>({});
@@ -50,7 +52,7 @@ export function CuentasPage() {
         pagina = await obtenerPaginaExpedientes("", "todos", cursor);
         listaExpedientes.push(...pagina.expedientes);
         cursor = pagina.siguienteCursor;
-      } while (cursor && typeof cursor !== "number");
+      } while (cursor !== null);
       setCuentas(listaCuentas);
       setExpedientes(listaExpedientes);
     } catch (problema) {
@@ -61,7 +63,7 @@ export function CuentasPage() {
   }
 
   useEffect(() => {
-    if (firebaseConfigurado) void cargar();
+    if (apiConfigurada) void cargar();
     else setCargando(false);
   }, []);
 
@@ -96,9 +98,9 @@ export function CuentasPage() {
         setClaveCreada({ email: cuenta.email, clave: cuenta.claveTemporal });
         try {
           await enviarInvitacion(cuenta.email);
-          setAviso(`Cuenta creada. Firebase aceptó la solicitud de correo para ${cuenta.email}; compruebe la bandeja de entrada y correo no deseado.`);
+          setAviso(`Cuenta creada. El servidor aceptó la solicitud de correo para ${cuenta.email}; compruebe la bandeja de entrada y correo no deseado.`);
         } catch {
-          setAviso(`La cuenta de ${cuenta.email} se creó, pero Firebase rechazó el correo. Puede usar la contraseña temporal que se muestra abajo.`);
+          setAviso(`La cuenta de ${cuenta.email} se creó, pero El servidor rechazó el correo. Puede usar la contraseña temporal que se muestra abajo.`);
         }
       }
       await cargar();
@@ -161,7 +163,7 @@ export function CuentasPage() {
     setAviso("");
     try {
       await enviarInvitacion(cuenta.email);
-      setAviso(`Firebase aceptó la solicitud de correo para ${cuenta.email}. Compruebe también correo no deseado.`);
+      setAviso(`El servidor aceptó la solicitud de correo para ${cuenta.email}. Compruebe también correo no deseado.`);
     } catch (problema) {
       setError(mensajeErrorCuenta(problema));
     } finally {
@@ -179,7 +181,7 @@ export function CuentasPage() {
       <section className="admin-card">
         <h2>Crear una cuenta</h2>
         <p>Cree una cuenta con uno de los tres roles. Para estudiantes, defina una contraseña inicial; para los demás roles se mostrará una contraseña temporal si el correo no llega. El expediente del estudiante puede vincularse ahora o después.</p>
-        {!firebaseConfigurado && <p className="admin-note">La gestión de cuentas no está disponible en modo de demostración.</p>}
+        {!apiConfigurada && <p className="admin-note">Configure la URL de la API para gestionar cuentas.</p>}
         <form className="account-form" onSubmit={(evento) => void invitar(evento)}>
           <label>
             Nombre
@@ -224,21 +226,21 @@ export function CuentasPage() {
               </select>
             </label>
           )}
-          <button className="button button-primary" type="submit" disabled={!firebaseConfigurado || bloqueado || cargando}>
+          <button className="button button-primary" type="submit" disabled={!apiConfigurada || bloqueado || cargando}>
             {ocupado === "crear" ? "Creando cuenta…" : rolNuevo === "estudiante" ? "Crear cuenta de estudiante" : "Crear cuenta y enviar invitación"}
           </button>
         </form>
       </section>
 
-      {firebaseConfigurado && <ImportarCuentasPage cuentas={cuentas} expedientes={expedientes} cargando={cargando || ocupado !== null} alCambiarOcupado={setImportandoCuentas} alTerminar={cargar} />}
+      {apiConfigurada && <ImportarCuentasPage cuentas={cuentas} expedientes={expedientes} cargando={cargando || ocupado !== null} alCambiarOcupado={setImportandoCuentas} alTerminar={cargar} />}
 
       <section className="admin-card">
         <div className="section-heading">
           <div>
             <h2>Cuentas y roles</h2>
-            <p>El cambio de rol se aplica en Firestore. Sincronice las claims de Supabase para actualizar el acceso a actas. No puede eliminar la cuenta que está usando.</p>
+            <p>Django verifica el rol y los permisos en cada solicitud. No puede eliminar la cuenta que está usando.</p>
           </div>
-          <button className="button button-secondary" type="button" onClick={() => void cargar()} disabled={cargando || bloqueado || !firebaseConfigurado}>
+          <button className="button button-secondary" type="button" onClick={() => void cargar()} disabled={cargando || bloqueado || !apiConfigurada}>
             {cargando ? "Actualizando…" : "Actualizar"}
           </button>
         </div>
@@ -256,7 +258,7 @@ export function CuentasPage() {
                     expedienteId: cuenta.expedienteId ?? "",
                   };
                   const expedienteVinculado = expedientes.find((item) => item.id === borrador.expedienteId);
-                  const esCuentaActual = cuenta.uid === auth?.currentUser?.uid;
+                  const esCuentaActual = cuenta.email === usuario?.email;
                   return (
                     <tr key={cuenta.uid}>
                       <td>

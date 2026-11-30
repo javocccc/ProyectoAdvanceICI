@@ -91,9 +91,9 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
             existentes.add(fila.email);
             try {
               await enviarInvitacion(fila.email);
-              hechos.push({ linea: fila.linea, email: fila.email, resultado: "Cuenta creada; Firebase aceptó la solicitud de correo.", error: false, claveTemporal: cuenta.claveTemporal });
+              hechos.push({ linea: fila.linea, email: fila.email, resultado: "Cuenta creada; El servidor aceptó la solicitud de correo.", error: false, claveTemporal: cuenta.claveTemporal });
             } catch {
-              hechos.push({ linea: fila.linea, email: fila.email, resultado: "Cuenta creada; Firebase rechazó el correo. Use la contraseña temporal.", error: true, claveTemporal: cuenta.claveTemporal });
+              hechos.push({ linea: fila.linea, email: fila.email, resultado: "Cuenta creada; El servidor rechazó el correo. Use la contraseña temporal.", error: true, claveTemporal: cuenta.claveTemporal });
             }
           } catch (problema) {
             hechos.push({
@@ -128,7 +128,7 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
       <div className="section-heading">
         <div>
           <h2 id="bulk-import-title">Importar estudiantes</h2>
-          <p>Genere cuentas desde un CSV UTF-8 exportado de Excel. Firebase solicitará un correo de acceso y se mostrará una contraseña temporal por si no llega.</p>
+          <p>Genere cuentas desde un CSV UTF-8 exportado de Excel. Django enviará un correo de acceso y se mostrará una contraseña temporal por si no llega.</p>
         </div>
         <a className="button button-secondary" download="plantilla-estudiantes.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${ENCABEZADO_CUENTAS}\r\n`)}`}>
           Descargar plantilla
