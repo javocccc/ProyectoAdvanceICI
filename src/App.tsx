@@ -4,7 +4,7 @@ import { nombreRol, normalizarRol, tienePermiso } from "./auth/roles";
 import { useAuth } from "./context/AuthContext";
 import { obtenerExpediente } from "./services/expedientes";
 import { mensajeErrorAlmacenamientoDemo } from "./services/almacenamientoDemo";
-import { firebaseConfigurado } from "./services/firebase";
+import { apiConfigurada } from "./services/apiConfig";
 import type { Expediente } from "./types/expediente";
 import { ExpedienteDetallePage } from "./pages/ExpedienteDetallePage";
 import { ExpedientesPage } from "./pages/ExpedientesPage";
@@ -19,6 +19,7 @@ import logoUcen from "../logoucen.jpg";
 import { obtenerEstadoSistema, registrarConsultaExpediente } from "./services/sistema";
 import type { EstadoSistema } from "./services/sistema";
 import { urlApp } from "./utils/rutas";
+import { RestablecerClavePage } from "./pages/RestablecerClavePage";
 import { versionAplicacion } from "./utils/version";
 
 // La navegación es local a esta pestaña: cambiar de vista no cambia la URL.
@@ -160,6 +161,7 @@ export default function App() {
     setBusqueda(texto);
     navegar("expedientes");
   }
+  if (paginaSolicitada === "restablecer-clave") return <RestablecerClavePage />;
   if (paginaPublica) return <PublicPage kind={paginaPublica} />;
   if (!enInicio && !paginaPublica) return <PublicPage kind="404" />;
   if (paginaSolicitada && !paginaPublica) return <PublicPage kind="404" />;
@@ -173,7 +175,7 @@ export default function App() {
     <LoginPage
       statusWarning={
         errorEstado
-          ? "No se pudo verificar el estado del sistema. El acceso al inicio de sesión continúa disponible; si Firestore falla, las funciones de datos podrían no estar disponibles."
+          ? "No se pudo verificar el estado del sistema. El acceso al inicio de sesión continúa disponible; si la API falla, las funciones de datos podrían no estar disponibles."
           : estadoSistema?.mantenimiento
             ? "El sistema está en mantenimiento. Solo Administración puede iniciar sesión para gestionar el estado."
             : undefined
@@ -185,7 +187,7 @@ export default function App() {
       <div>
         <h1>Acceso pendiente</h1>
         <p>{errorPermiso}</p>
-        <button className="button button-secondary" type="button" onClick={() => void salir()}>
+        <button className="button button-secondary" type="button" onClick={() => void salir().catch((error: unknown) => setErrorDatos(error instanceof Error ? error.message : "No se pudo cerrar la sesión."))}>
           Cerrar sesión
         </button>
         <a className="button button-secondary" href={urlApp("ayuda")}>Ayuda y soporte</a>
@@ -262,7 +264,7 @@ export default function App() {
           <button
             className="signout"
             type="button"
-            onClick={() => void salir()}
+            onClick={() => void salir().catch((error: unknown) => setErrorDatos(error instanceof Error ? error.message : "No se pudo cerrar la sesión."))}
           >
             <Icon name="logout" size={18} /> Cerrar sesión
           </button>
@@ -320,7 +322,7 @@ export default function App() {
           </div>
           <div className="topbar-right">
             <span className="demo-label">
-              {firebaseConfigurado ? "Datos Firebase" : "Datos de demostración"}
+              {apiConfigurada ? "Datos Django" : "API sin configurar"}
             </span>
             <span className="topbar-avatar">{usuario.nombre.slice(0, 2).toUpperCase()}</span>
           </div>
