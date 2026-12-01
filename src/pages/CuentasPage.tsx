@@ -19,6 +19,7 @@ import { ImportarCuentasPage } from "./ImportarCuentasPage";
 
 interface CuentaBorrador {
   nombre: string;
+  email: string;
   rol: Rol;
   expedienteId: string;
 }
@@ -114,6 +115,7 @@ export function CuentasPage() {
   async function guardar(cuenta: CuentaApp) {
     const borrador = borradores[cuenta.uid] ?? {
       nombre: cuenta.nombre,
+      email: cuenta.email,
       rol: cuenta.rol ?? "estudiante",
       expedienteId: cuenta.expedienteId ?? "",
     };
@@ -124,10 +126,15 @@ export function CuentasPage() {
       await actualizarCuenta({
         uid: cuenta.uid,
         nombre: borrador.nombre.trim(),
+        email: borrador.email.trim(),
         rol: borrador.rol,
         ...(borrador.rol === "estudiante" ? { expedienteId: borrador.expedienteId } : {}),
       });
-      setAviso(`Cuenta de ${cuenta.email} actualizada.`);
+      const correoCambiado = borrador.email.trim().toLowerCase() !== cuenta.email;
+      setAviso(correoCambiado
+        ? `Cuenta actualizada. Para ingresar use ${borrador.email.trim().toLowerCase()} y su contraseña actual.`
+        : `Cuenta de ${cuenta.email} actualizada.`);
+      if (cuenta.email === usuario?.email) window.dispatchEvent(new Event("advance-ici-perfil-actualizado"));
       setBorradores((previos) => {
         const siguientes = { ...previos };
         delete siguientes[cuenta.uid];
@@ -238,7 +245,7 @@ export function CuentasPage() {
         <div className="section-heading">
           <div>
             <h2>Cuentas y roles</h2>
-            <p>Django verifica el rol y los permisos en cada solicitud. No puede eliminar la cuenta que está usando.</p>
+            <p>Edite el nombre y el correo de acceso en sus campos separados. Use un correo que pueda recibir mensajes para recuperar la contraseña. No puede eliminar la cuenta que está usando.</p>
           </div>
           <button className="button button-secondary" type="button" onClick={() => void cargar()} disabled={cargando || bloqueado || !apiConfigurada}>
             {cargando ? "Actualizando…" : "Actualizar"}
@@ -254,6 +261,7 @@ export function CuentasPage() {
                 {cuentas.map((cuenta) => {
                   const borrador = borradores[cuenta.uid] ?? {
                     nombre: cuenta.nombre,
+                    email: cuenta.email,
                     rol: cuenta.rol ?? "estudiante",
                     expedienteId: cuenta.expedienteId ?? "",
                   };
@@ -262,9 +270,12 @@ export function CuentasPage() {
                   return (
                     <tr key={cuenta.uid}>
                       <td>
-                        <label className="sr-only" htmlFor={`nombre-${cuenta.uid}`}>Nombre</label>
-                        <input id={`nombre-${cuenta.uid}`} value={borrador.nombre} disabled={!cuenta.activo || bloqueado} onChange={(evento) => cambiarBorrador(cuenta.uid, borrador, { nombre: evento.target.value })} />
-                        <small>{cuenta.email}</small>
+                        <form id={`editar-cuenta-${cuenta.uid}`} className="account-identity-form" onSubmit={(evento) => { evento.preventDefault(); void guardar(cuenta); }}>
+                          <label htmlFor={`nombre-${cuenta.uid}`}>Nombre de la persona</label>
+                          <input id={`nombre-${cuenta.uid}`} value={borrador.nombre} required maxLength={180} disabled={!cuenta.activo || bloqueado} onChange={(evento) => cambiarBorrador(cuenta.uid, borrador, { nombre: evento.target.value })} />
+                          <label htmlFor={`correo-${cuenta.uid}`}>Correo de acceso</label>
+                          <input id={`correo-${cuenta.uid}`} type="email" value={borrador.email} required maxLength={254} autoComplete="off" disabled={!cuenta.activo || bloqueado} onChange={(evento) => cambiarBorrador(cuenta.uid, borrador, { email: evento.target.value })} />
+                        </form>
                       </td>
                       <td>
                         <select value={borrador.rol} disabled={!cuenta.activo || bloqueado || cuenta.uid === "administrador-demo"} onChange={(evento) => cambiarBorrador(cuenta.uid, borrador, { rol: evento.target.value as Rol, expedienteId: evento.target.value === "estudiante" ? borrador.expedienteId : "" })}>
@@ -289,7 +300,7 @@ export function CuentasPage() {
                       <td className="account-actions">
                         {cuenta.activo ? (
                           <>
-                            <button className="inline-action" type="button" onClick={() => void guardar(cuenta)} disabled={bloqueado || !borrador.nombre.trim()}>
+                            <button className="inline-action" type="submit" form={`editar-cuenta-${cuenta.uid}`} disabled={bloqueado || !borrador.nombre.trim() || !borrador.email.trim()}>
                               {ocupado === cuenta.uid ? "Guardando…" : "Guardar"}
                             </button>
                             <button className="inline-action" type="button" onClick={() => void reenviarInvitacion(cuenta)} disabled={bloqueado}>Reenviar invitación</button>

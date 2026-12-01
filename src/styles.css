@@ -1747,6 +1747,17 @@ select {
 .accounts-table td:first-child {
   min-width: 210px;
 }
+.account-identity-form {
+  display: grid;
+  gap: 6px;
+}
+.account-identity-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.account-identity-form label:not(:first-child) {
+  margin-top: 6px;
+}
 .accounts-table td:first-child small {
   display: block;
   margin-top: 5px;

@@ -18,8 +18,8 @@ export async function crearCuenta(datos: { email: string; nombre: string; rol: R
   }) });
   return { ...adaptar(cuenta), claveTemporal };
 }
-export async function actualizarCuenta(datos: { uid: string; nombre: string; rol: Rol; expedienteId?: string }): Promise<void> {
-  await solicitarApi(`cuentas/${datos.uid}/`, { method: "PATCH", body: JSON.stringify({ nombre: datos.nombre.trim(), rol: datos.rol,
+export async function actualizarCuenta(datos: { uid: string; nombre: string; email: string; rol: Rol; expedienteId?: string }): Promise<void> {
+  await solicitarApi(`cuentas/${datos.uid}/`, { method: "PATCH", body: JSON.stringify({ nombre: datos.nombre.trim(), email: datos.email.trim().toLowerCase(), rol: datos.rol,
     expediente: datos.rol === "estudiante" && datos.expedienteId ? Number(datos.expedienteId) : null }) });
 }
 export async function eliminarCuenta(uid: string): Promise<void> { await solicitarApi(`cuentas/${uid}/`, { method: "DELETE" }); }

@@ -19,13 +19,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let vigente = true;
     const expirar = () => { setUsuario(null); setErrorPermiso("La sesión venció. Vuelva a ingresar."); };
+    const actualizarPerfil = () => {
+      void solicitarApi<UsuarioSesion>("auth/sesion/")
+        .then((sesion) => { if (vigente) setUsuario(sesion); })
+        .catch((error: unknown) => { if (vigente) setErrorPermiso(error instanceof Error ? error.message : "No se pudo actualizar la sesión."); });
+    };
     window.addEventListener("advance-ici-sesion-expirada", expirar);
+    window.addEventListener("advance-ici-perfil-actualizado", actualizarPerfil);
     if (tokenSesion()) solicitarApi<UsuarioSesion>("auth/sesion/")
       .then((sesion) => { if (vigente) setUsuario(sesion); })
       .catch((error: unknown) => { if (vigente) setErrorPermiso(error instanceof Error ? error.message : "No se pudo comprobar la sesión."); })
       .finally(() => { if (vigente) setCargando(false); });
     else setCargando(false);
-    return () => { vigente = false; window.removeEventListener("advance-ici-sesion-expirada", expirar); };
+    return () => { vigente = false; window.removeEventListener("advance-ici-sesion-expirada", expirar); window.removeEventListener("advance-ici-perfil-actualizado", actualizarPerfil); };
   }, []);
   async function ingresar(email: string, clave: string, recordar: boolean) {
     const sesion = await solicitarApi<{ token: string; usuario: UsuarioSesion }>("auth/ingresar/", {
