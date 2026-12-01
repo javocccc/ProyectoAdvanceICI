@@ -3,6 +3,8 @@ name: Publicar Advance ICI
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,7 @@ jobs:
       name: github-pages
     outputs:
       artifact_name: ${{ steps.artifact-name.outputs.name }}
+      deploy_ready: ${{ steps.api.outputs.ready }}
     steps:
       - name: Obtener código
         uses: actions/checkout@v4
@@ -37,10 +40,21 @@ jobs:
       - name: Probar integración
         run: npm test
 
+      - name: Probar validaciones existentes
+        run: npm run test:legacy
+
       - name: Validar URL de API
+        id: api
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
-        run: node -e 'const url = process.env.VITE_API_URL?.trim(); if (url && !url.startsWith("https://")) throw new Error("Configure VITE_API_URL con la API pública HTTPS")'
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::warning::Falta VITE_API_URL: se verificará la compilación, pero no se publicará el sitio."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            node -e 'const url = new URL(process.env.VITE_API_URL); if (url.protocol !== "https:" || url.username || url.password) throw new Error("Configure VITE_API_URL con la API pública HTTPS sin credenciales")'
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Compilar con Django
         run: npm run build -- --base=/ProyectoAdvanceICI/
@@ -48,13 +62,16 @@ jobs:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: Configurar GitHub Pages
+        if: steps.api.outputs.ready == 'true' && github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Identificar archivo de despliegue
+        if: steps.api.outputs.ready == 'true' && github.event_name != 'pull_request'
         id: artifact-name
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
       - name: Subir sitio compilado
+        if: steps.api.outputs.ready == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           name: ${{ steps.artifact-name.outputs.name }}
@@ -62,6 +79,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.outputs.deploy_ready == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
