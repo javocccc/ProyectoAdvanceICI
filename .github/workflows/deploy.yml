@@ -40,7 +40,7 @@ jobs:
       - name: Validar URL de API
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
-        run: node -e 'if (!process.env.VITE_API_URL?.startsWith("https://")) throw new Error("Configure VITE_API_URL con la API pública HTTPS")'
+        run: node -e 'const url = process.env.VITE_API_URL?.trim(); if (url && !url.startsWith("https://")) throw new Error("Configure VITE_API_URL con la API pública HTTPS")'
 
       - name: Compilar con Django
         run: npm run build -- --base=/ProyectoAdvanceICI/
