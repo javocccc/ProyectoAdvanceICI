@@ -1,33 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const simulacion = vi.hoisted(() => ({ auth: { languageCode: "" } as { languageCode: string } | null, enviar: vi.fn() }));
-vi.mock("firebase/auth", () => ({ sendPasswordResetEmail: simulacion.enviar }));
-vi.mock("../src/services/firebase", () => ({ get auth() { return simulacion.auth; } }));
+const simulacion = vi.hoisted(() => ({ solicitarApi: vi.fn() }));
+vi.mock("../src/services/api", () => ({ solicitarApi: simulacion.solicitarApi }));
 import { recuperarClave } from "../src/services/recuperacionClave";
 
-beforeEach(() => { simulacion.auth = { languageCode: "" }; simulacion.enviar.mockReset(); });
+beforeEach(() => { simulacion.solicitarApi.mockReset(); });
 
 describe("recuperación de contraseña", () => {
-  it("solicita el correo a Firebase en español y sin espacios exteriores", async () => {
+  it("solicita la recuperación a la API sin espacios exteriores", async () => {
     await recuperarClave("  persona@example.com  ");
-    expect(simulacion.auth!.languageCode).toBe("es");
-    expect(simulacion.enviar).toHaveBeenCalledExactlyOnceWith(simulacion.auth, "persona@example.com");
+    expect(simulacion.solicitarApi).toHaveBeenCalledExactlyOnceWith("auth/recuperar/", {
+      method: "POST",
+      body: JSON.stringify({ email: "persona@example.com" }),
+    });
   });
-  it.each(["", "persona", "sin@dominio", "a b@example.com", "a@b@c.cl", "a".repeat(250) + "@example.com"])("rechaza correo inválido %s antes de llamar al proveedor", async correo => {
-    await expect(recuperarClave(correo)).rejects.toMatchObject({ code: "auth/invalid-email" });
-    expect(simulacion.enviar).not.toHaveBeenCalled();
+  it.each(["", "persona", "sin@dominio", "a b@example.com", "a@b@c.cl", "a".repeat(250) + "@example.com"])("rechaza correo inválido %s antes de llamar a la API", async correo => {
+    await expect(recuperarClave(correo)).rejects.toThrow("Ingrese un correo electrónico válido.");
+    expect(simulacion.solicitarApi).not.toHaveBeenCalled();
   });
-  it("no simula un envío cuando Firebase no está configurado", async () => {
-    simulacion.auth = null;
-    await expect(recuperarClave("persona@example.com")).rejects.toThrow("Firebase");
-    expect(simulacion.enviar).not.toHaveBeenCalled();
-  });
-  it("mantiene la misma respuesta para un correo sin cuenta", async () => {
-    simulacion.enviar.mockRejectedValue({ code: "auth/user-not-found" });
-    await expect(recuperarClave("persona@example.com")).resolves.toBeUndefined();
-  });
-  it.each(["auth/network-request-failed", "auth/too-many-requests", "auth/operation-not-allowed"])("propaga %s para informar el fallo", async code => {
-    simulacion.enviar.mockRejectedValue({ code });
-    await expect(recuperarClave("persona@example.com")).rejects.toMatchObject({ code });
+  it("propaga los errores de la API para informar el fallo", async () => {
+    simulacion.solicitarApi.mockRejectedValue(new Error("No se pudo conectar con la API."));
+    await expect(recuperarClave("persona@example.com")).rejects.toThrow("No se pudo conectar con la API.");
   });
 });
