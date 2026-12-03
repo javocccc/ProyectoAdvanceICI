@@ -18,7 +18,9 @@
     "firebase": "^12.19.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "tus-js-client": "^4.3.1"
+    "read-excel-file": "9.3.20",
+    "tus-js-client": "^4.3.1",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.16",

@@ -4,8 +4,6 @@ import { Icon } from "../components/Icon";
 import logoUcen from "../../logoucen.jpg";
 import { useAuth } from "../context/AuthContext";
 import { apiConfigurada } from "../services/apiConfig";
-import { urlApp } from "../utils/rutas";
-import { versionAplicacion } from "../utils/version";
 
 interface LoginPageProps {
   statusWarning?: string;
@@ -85,11 +83,8 @@ export function LoginPage({ statusWarning }: LoginPageProps) {
           <span className="story-rule" />
           <h1>Gestión de titulación Ingeniería Civil Industrial.</h1>
           <p>
-            Sistema de apoyo a la gestión de expedientes de titulación para la carrera de Ingeniería Civil Industrial de la Universidad Central de Chile.
+            Sistema de apoyo a la gestión de expedientes de titulación para la carrera de Ingeniería Civil Industrial.
           </p>
-        </div>
-        <div className="story-footer">
-          <span>UNIVERSIDAD CENTRAL DE CHILE</span>
         </div>
         <div className="story-lines" aria-hidden="true">
           <i />
@@ -230,18 +225,6 @@ export function LoginPage({ statusWarning }: LoginPageProps) {
               )}
             </form>
           )}
-          <p className="login-help">
-            Acceso para usuarios autorizados de Advance ICI.{" "}
-            <a href={urlApp("ayuda")}>Ayuda y soporte</a>
-            <span aria-hidden="true"> · </span>
-            <a href={urlApp("privacidad")}>Privacidad</a>
-            <span aria-hidden="true"> · </span>
-            <a href={urlApp("terminos")}>Términos</a>
-            <span aria-hidden="true"> · </span>
-            <a href={urlApp("estado")}>Estado</a>
-            <br />
-            Universidad Central de Chile · Versión {versionAplicacion} · Contacto institucional: pendiente de confirmar
-          </p>
         </div>
       </section>
     </main>

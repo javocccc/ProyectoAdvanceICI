@@ -21,6 +21,7 @@ import {
   type ErroresRegistro,
 } from "../utils/validacionExpediente";
 import "./NuevoExpedientePage.css";
+import { ANIO_EGRESO_MIN, ANIO_EGRESO_MAX, FECHA_EXAMEN_MIN, FECHA_EXAMEN_MAX } from "../utils/limitesExpediente";
 
 interface NuevoProps {
   expediente?: Expediente;
@@ -33,12 +34,12 @@ type Campo = CampoRegistro;
 type Errores = ErroresRegistro;
 
 const anioActual = new Date().getFullYear();
-const aniosEgreso = Array.from({ length: 31 }, (_, indice) => 2020 + indice);
+const aniosEgreso = Array.from({ length: ANIO_EGRESO_MAX - ANIO_EGRESO_MIN + 1 }, (_, indice) => ANIO_EGRESO_MIN + indice);
 
 const inicial: Campos = {
   nombre: "",
   rut: "",
-  anio: String(Math.min(2050, Math.max(2020, anioActual - 1))),
+  anio: String(Math.min(ANIO_EGRESO_MAX, Math.max(ANIO_EGRESO_MIN, anioActual - 1))),
   semestre: "1",
   fechaExamen: "",
   nota: "",
@@ -258,6 +259,8 @@ export function NuevoExpedientePage({
           </label>
           {campoTexto("fechaExamen", "Fecha del examen de título *", {
             type: "date",
+            min: FECHA_EXAMEN_MIN,
+            max: FECHA_EXAMEN_MAX,
           })}
           {campoTexto("nota", "Nota del examen *", {
             placeholder: "Ejemplo: 6,2",

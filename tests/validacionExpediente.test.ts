@@ -22,19 +22,27 @@ describe("validarCamposRegistro", () => {
     expect(validarCamposRegistro(camposValidos, 2026)).toEqual({});
   });
 
-  it("acepta los extremos de 2020 a 2050 y rechaza años fuera del rango", () => {
+  it("acepta los extremos de 2008 a 2100 y rechaza años fuera del rango", () => {
     expect(
-      validarCamposRegistro({ ...camposValidos, anio: "2020" }, 2026),
+      validarCamposRegistro({ ...camposValidos, anio: "2008" }, 2026),
     ).not.toHaveProperty("anio");
     expect(
-      validarCamposRegistro({ ...camposValidos, anio: "2050" }, 2026),
+      validarCamposRegistro({ ...camposValidos, anio: "2100" }, 2026),
     ).not.toHaveProperty("anio");
     expect(
-      validarCamposRegistro({ ...camposValidos, anio: "2019" }, 2026),
+      validarCamposRegistro({ ...camposValidos, anio: "2007" }, 2026),
     ).toHaveProperty("anio");
     expect(
-      validarCamposRegistro({ ...camposValidos, anio: "2051" }, 2026),
+      validarCamposRegistro({ ...camposValidos, anio: "2101" }, 2026),
     ).toHaveProperty("anio");
+  });
+
+  it.each(["2008-01-01", "2100-12-31", "2008-02-29"])("acepta fecha de examen %s", (fechaExamen) => {
+    expect(validarCamposRegistro({ ...camposValidos, fechaExamen })).not.toHaveProperty("fechaExamen");
+  });
+
+  it.each(["2007-12-31", "2101-01-01", "2100-02-29", "2026-02-30", "fecha", "2026-1-1"])("rechaza fecha de examen %s", (fechaExamen) => {
+    expect(validarCamposRegistro({ ...camposValidos, fechaExamen })).toHaveProperty("fechaExamen");
   });
 
   it("rechaza RUT con dígito verificador incorrecto", () => {

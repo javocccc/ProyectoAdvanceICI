@@ -5,10 +5,10 @@ import type { CuentaApp } from "../services/cuentas";
 import type { Expediente } from "../types/expediente";
 import {
   ENCABEZADO_CUENTAS,
-  interpretarCuentasCsv,
   MAX_BYTES_CUENTAS,
   MAX_FILAS_CUENTAS,
 } from "../utils/importarCuentas";
+import { crearPlantillaCuentas, interpretarArchivoCuentas } from "../utils/cuentasExcel";
 import type { FilaCuenta } from "../utils/importarCuentas";
 
 interface Props {
@@ -35,6 +35,25 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
   const [leyendo, setLeyendo] = useState(false);
   const [importando, setImportando] = useState(false);
   const [progreso, setProgreso] = useState(0);
+  const [descargando, setDescargando] = useState(false);
+
+  async function descargarPlantilla() {
+    if (descargando) return;
+    setDescargando(true);
+    setError("");
+    try {
+      const url = URL.createObjectURL(await crearPlantillaCuentas());
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = "plantilla-estudiantes.xlsx";
+      enlace.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setError("No se pudo descargar la plantilla. Intente nuevamente.");
+    } finally {
+      setDescargando(false);
+    }
+  }
 
   async function seleccionar(evento: ChangeEvent<HTMLInputElement>) {
     const elegido = evento.target.files?.[0];
@@ -44,8 +63,8 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
     setError("");
     setProgreso(0);
     if (!elegido) return;
-    if (!elegido.name.toLowerCase().endsWith(".csv")) {
-      setError("Seleccione un archivo .csv guardado como CSV UTF-8 desde Excel.");
+    if (!/\.(csv|xlsx)$/i.test(elegido.name)) {
+      setError("Seleccione un archivo Excel .xlsx o CSV UTF-8 .csv.");
       return;
     }
     if (elegido.size > MAX_BYTES_CUENTAS) {
@@ -54,8 +73,7 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
     }
     setLeyendo(true);
     try {
-      const contenido = await elegido.text();
-      setFilas(interpretarCuentasCsv(contenido, cuentas, expedientes));
+      setFilas(await interpretarArchivoCuentas(elegido, cuentas, expedientes));
       setArchivo(elegido.name);
     } catch (problema) {
       setError(problema instanceof Error ? problema.message : "No se pudo leer el archivo.");
@@ -128,15 +146,15 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
       <div className="section-heading">
         <div>
           <h2 id="bulk-import-title">Importar estudiantes</h2>
-          <p>Genere cuentas desde un CSV UTF-8 exportado de Excel. Django enviará un correo de acceso y se mostrará una contraseña temporal por si no llega.</p>
+          <p>Complete la plantilla Excel con un estudiante por fila y seleccione el archivo guardado. También se admite CSV UTF-8.</p>
         </div>
-        <a className="button button-secondary" download="plantilla-estudiantes.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${ENCABEZADO_CUENTAS}\r\n`)}`}>
-          Descargar plantilla
-        </a>
+        <button className="button button-secondary" type="button" disabled={descargando} onClick={() => void descargarPlantilla()}>
+          {descargando ? "Preparando plantilla…" : "Descargar plantilla Excel"}
+        </button>
       </div>
       <p className="bulk-format"><strong>Columnas:</strong> <code>{ENCABEZADO_CUENTAS}</code>. <code>rut</code> puede quedar vacío; si lo informa, se vincula con una ficha existente que tenga ese RUT. Hasta {MAX_FILAS_CUENTAS} estudiantes por archivo.</p>
-      <label className="bulk-file-label" htmlFor="bulk-file">Archivo CSV</label>
-      <input id="bulk-file" type="file" accept=".csv,text/csv" disabled={cargando || leyendo || importando} onChange={(evento) => void seleccionar(evento)} />
+      <label className="bulk-file-label" htmlFor="bulk-file">Archivo Excel o CSV</label>
+      <input id="bulk-file" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" disabled={cargando || leyendo || importando} onChange={(evento) => void seleccionar(evento)} />
       {leyendo && <p role="status">Leyendo archivo…</p>}
       {archivo && filas.length > 0 && (
         <div className="bulk-review">
@@ -154,7 +172,7 @@ export function ImportarCuentasPage({ cuentas, expedientes, cargando, alTerminar
               </tbody>
             </table>
           </div>
-          {invalidas > 0 && <p className="form-error" role="alert">Corrija las filas indicadas en el CSV y vuelva a seleccionarlo.</p>}
+          {invalidas > 0 && <p className="form-error" role="alert">Corrija las filas indicadas en el archivo y vuelva a seleccionarlo.</p>}
           <button className="button button-primary" type="button" disabled={invalidas > 0 || importando || cargando} onClick={() => void importar()}>
             {importando ? `Importando ${progreso} de ${filas.length}…` : `Crear ${filas.length} cuentas de estudiante`}
           </button>

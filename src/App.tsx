@@ -20,7 +20,6 @@ import { obtenerEstadoSistema, registrarConsultaExpediente } from "./services/si
 import type { EstadoSistema } from "./services/sistema";
 import { urlApp } from "./utils/rutas";
 import { RestablecerClavePage } from "./pages/RestablecerClavePage";
-import { versionAplicacion } from "./utils/version";
 
 // La navegación es local a esta pestaña: cambiar de vista no cambia la URL.
 type Vista = "panel" | "expedientes" | "nuevo" | "editar" | "detalle" | "administracion" | "cuenta";
@@ -36,12 +35,18 @@ const paginasPublicas: Record<string, PublicPageKind> = {
 };
 
 export default function App() {
+  const { usuario } = useAuth();
+  // Desmontar el espacio de trabajo descarta fichas y navegación de la cuenta anterior.
+  return <AplicacionSesion key={usuario?.id ?? "sin-sesion"} />;
+}
+
+function AplicacionSesion() {
   // useAuth lee el valor que AuthProvider publicó desde main.tsx.
   const { usuario, cargando, errorPermiso, salir } = useAuth();
   const puedeEditar = tienePermiso(usuario?.rol ?? null, "editarExpedientes");
   const puedeAdministrar = tienePermiso(usuario?.rol ?? null, "administrarCuentas");
   const esEstudiante = normalizarRol(usuario?.rol) === "estudiante";
-  const baseUrl = import.meta.env.BASE_URL;
+  const baseUrl = urlApp();
   const baseSinBarra = baseUrl.replace(/\/+$/, "");
   const rutaNavegador = typeof window === "undefined" ? baseUrl : window.location.pathname;
   const rutaDirecta = rutaNavegador === baseSinBarra
@@ -74,9 +79,10 @@ export default function App() {
       || (!puedeAdministrar && vista === "administracion")
       ? "panel"
       : vista;
-  const expedienteSeleccionado = usuario?.rol === "estudiante"
-    ? usuario.expedienteId ?? null
+  const expedienteSeleccionado = esEstudiante
+    ? usuario?.expedienteId ?? null
     : seleccionado;
+  const expedienteVisible = expedienteActual?.id === expedienteSeleccionado ? expedienteActual : null;
 
   useEffect(() => {
     obtenerEstadoSistema()
@@ -87,8 +93,12 @@ export default function App() {
   // Las fichas se cargan individualmente al abrir o editar, nunca descargando
   // la colección completa desde App.
   useEffect(() => {
-    if (!usuario?.rol || !expedienteSeleccionado || (vistaSegura !== "detalle" && vistaSegura !== "editar"))
+    setExpedienteActual(null);
+    setErrorDatos("");
+    if (!usuario?.rol || !expedienteSeleccionado || (vistaSegura !== "detalle" && vistaSegura !== "editar")) {
+      setCargandoExpediente(false);
       return;
+    }
     let vigente = true;
     setErrorDatos("");
     setCargandoExpediente(true);
@@ -369,19 +379,20 @@ export default function App() {
                   alGuardar={abrir}
                 />
               )}
-              {vistaSegura === "editar" && !esEstudiante && puedeEditar && expedienteActual && (
+              {vistaSegura === "editar" && !esEstudiante && puedeEditar && expedienteVisible && (
                 <NuevoExpedientePage
-                  key={expedienteActual.id}
-                  expediente={expedienteActual}
+                  key={expedienteVisible.id}
+                  expediente={expedienteVisible}
                   alCancelar={volver}
                   alGuardar={despuesDeEditar}
                 />
               )}
-              {vistaSegura === "detalle" && expedienteActual && (
+              {vistaSegura === "detalle" && expedienteVisible && (
                 <ExpedienteDetallePage
-                  expediente={expedienteActual}
+                  key={`${usuario.id}:${expedienteVisible.id}`}
+                  expediente={expedienteVisible}
                   alVolver={volver}
-                  alEditar={() => editar(expedienteActual.id)}
+                  alEditar={() => editar(expedienteVisible.id)}
                 />
               )}
               {vistaSegura === "administracion" && puedeAdministrar && (
@@ -391,15 +402,6 @@ export default function App() {
             </>
           )}
         </main>
-        <footer className="app-footer">
-          <span>Advance ICI · Universidad Central de Chile · Versión {versionAplicacion} · Contacto: pendiente de confirmar</span>
-          <nav aria-label="Información del sistema">
-            <a href={urlApp("privacidad")}>Privacidad</a>
-            <a href={urlApp("terminos")}>Términos</a>
-            <a href={urlApp("ayuda")}>Ayuda</a>
-            <a href={urlApp("estado")}>Estado</a>
-          </nav>
-        </footer>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { validarRut } from "./rut";
+import { ANIO_EGRESO_MIN, ANIO_EGRESO_MAX, FECHA_EXAMEN_MIN, FECHA_EXAMEN_MAX } from "./limitesExpediente";
 
 export interface CamposRegistro {
   nombre: string;
@@ -27,10 +28,17 @@ export function validarCamposRegistro(
   else if (!validarRut(campos.rut))
     errores.rut = "Revise el RUT y su dígito verificador.";
   const anio = Number(campos.anio);
-  if (!Number.isInteger(anio) || anio < 2020 || anio > 2050)
-    errores.anio = "Seleccione un año entre 2020 y 2050.";
+  if (!Number.isInteger(anio) || anio < ANIO_EGRESO_MIN || anio > ANIO_EGRESO_MAX)
+    errores.anio = "Seleccione un año entre 2008 y 2100.";
   if (!campos.fechaExamen)
     errores.fechaExamen = "Seleccione la fecha del examen.";
+  else {
+    const fecha = new Date(`${campos.fechaExamen}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(campos.fechaExamen) || !Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== campos.fechaExamen)
+      errores.fechaExamen = "Seleccione una fecha válida para el examen.";
+    else if (campos.fechaExamen < FECHA_EXAMEN_MIN || campos.fechaExamen > FECHA_EXAMEN_MAX)
+      errores.fechaExamen = "Seleccione una fecha entre el 1 de enero de 2008 y el 31 de diciembre de 2100.";
+  }
   const nota = Number(campos.nota.replace(",", "."));
   if (!campos.nota.trim()) errores.nota = "Ingrese la nota del examen.";
   else if (!/^[1-7](?:,[0-9])?$/.test(campos.nota.trim()) || !Number.isFinite(nota) || nota < 1 || nota > 7)
